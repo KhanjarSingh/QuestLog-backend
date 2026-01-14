@@ -26,7 +26,6 @@ const authenticate = (req, res, next) => {
 };
 
 
-// Helper to get user with rank
 const getUserWithRank = async (userId) => {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     const rank = await prisma.user.count({
@@ -43,7 +42,6 @@ app.post('/api/auth/signup', async (req, res) => {
             data: { username, password: hashedPassword },
         });
         const token = jwt.sign({ id: user.id, username: user.username }, SECRET);
-        // New user is last rank usually, but let's calc to be safe
         const rank = await prisma.user.count({
             where: { xp: { gt: user.xp } }
         }) + 1;
@@ -63,7 +61,6 @@ app.post('/api/auth/login', async (req, res) => {
 
     const token = jwt.sign({ id: user.id, username: user.username }, SECRET);
 
-    // Calc rank
     const rank = await prisma.user.count({
         where: { xp: { gt: user.xp } }
     }) + 1;
@@ -110,13 +107,11 @@ app.patch('/api/todos/:id', authenticate, async (req, res) => {
             return res.status(400).json({ error: 'Quest is already complete! No take-backs.' });
         }
 
-        // Calculate XP if completing
         if (completed && !existingTodo.completed) {
-            let xpGain = 10; // Medium/Default
+            let xpGain = 10;
             if (existingTodo.priority === 'high') xpGain = 20;
             if (existingTodo.priority === 'low') xpGain = 5;
 
-            // Streak Logic
             const user = await prisma.user.findUnique({ where: { id: req.user.id } });
             const today = new Date();
             const lastActive = user.lastActive ? new Date(user.lastActive) : null;
@@ -127,18 +122,16 @@ app.patch('/api/todos/:id', authenticate, async (req, res) => {
                 today.getMonth() === lastActive.getMonth() &&
                 today.getDate() === lastActive.getDate();
 
-            // Simplified check for yesterday (ignoring month boundaries for brevity, better to use library in prod)
             const oneDay = 24 * 60 * 60 * 1000;
             const diffDays = lastActive ? Math.round(Math.abs((today - lastActive) / oneDay)) : null;
 
             if (!lastActive) {
-                newStreak = 1; // First Action
+                newStreak = 1;
             } else if (diffDays === 1) {
-                newStreak += 1; // Consecutive Day
+                newStreak += 1;
             } else if (diffDays > 1 && !isSameDay) {
-                newStreak = 1; // Streak Broken (if not same day)
+                newStreak = 1;
             }
-            // If isSameDay, keep streak
 
             await prisma.user.update({
                 where: { id: req.user.id },
@@ -149,7 +142,6 @@ app.patch('/api/todos/:id', authenticate, async (req, res) => {
                 }
             });
 
-            // Level Up Check
             const updatedUser = await prisma.user.findUnique({ where: { id: req.user.id } });
             const newLevel = Math.floor(updatedUser.xp / 100) + 1;
             if (newLevel > updatedUser.level) {
@@ -165,7 +157,6 @@ app.patch('/api/todos/:id', authenticate, async (req, res) => {
             data: { completed, title, note, category, priority }
         });
 
-        // Return new rank in response
         const userWithRank = await getUserWithRank(req.user.id);
 
         res.json({ todo: updatedTodo, xp: userWithRank.xp, level: userWithRank.level, streak: userWithRank.streak, rank: userWithRank.rank });
