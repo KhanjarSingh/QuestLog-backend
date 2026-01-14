@@ -176,6 +176,8 @@ Response: [{ id, username, xp, level }]
 The frontend mobile application for this API is available at:
 **https://github.com/KhanjarSingh/QuestLog.git**
 
+**Live Demo**: https://questlog.expo.app/
+
 ## Development
 
 ### Run Prisma Studio (Database GUI)
